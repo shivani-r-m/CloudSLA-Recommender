@@ -8,3 +8,6 @@ dist/
 chroma_data/
 postgres_data/
 .DS_Store
+
+chroma_db/
+.env
