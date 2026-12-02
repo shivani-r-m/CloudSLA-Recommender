@@ -143,7 +143,9 @@ def get_stats():
     registry = {}
     for m in all_meta:
         key = (m.get("source", "Unknown"), m.get("provider", "Unknown"))
-        if m.get("type") == "baseline": continue`n        if key not in registry:
+        if m.get("type") == "baseline":
+            continue
+        if key not in registry:
             registry[key] = {"filename": key[0], "provider": key[1], "pages": set(), "chunks": 0, "type": m.get("type", "uploaded")}
         registry[key]["pages"].add(m.get("page", 1))
         registry[key]["chunks"] += 1
@@ -572,7 +574,7 @@ async function loadStats() {
   const res = await fetch('/api/stats');
   const s = await res.json();
   document.getElementById('chunkCount').innerText = s.chunks_indexed;
-  document.getElementById('fileRegistry').innerHTML = s.files.map(f =>
+  document.getElementById('fileRegistry').innerHTML = s.files.length === 0 ? '<tr><td colspan="5" style="color:#64748b;text-align:center;">No custom SLA files uploaded yet. Upload a PDF above to index it.</td></tr>' : s.files.map(f =>
     `<tr><td>${f.filename}</td><td><strong>${f.provider}</strong></td><td>${f.pages}</td><td>${f.chunks} chunks</td><td><span class="chip">${f.type}</span></td></tr>`
   ).join('');
 }
@@ -706,6 +708,8 @@ loadStats(); loadCompare();
 </script>
 </body>
 </html>"""
+
+
 
 
 
