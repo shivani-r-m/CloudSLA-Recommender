@@ -167,82 +167,108 @@ def serve_ui():
 <html lang="en">
 <head>
   <meta charset="UTF-8"><title>CloudSLA Recommender</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: #090d16; color: #e2e8f0; margin: 0; padding: 24px; }
+    .container { max-width: 1050px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; padding-bottom: 16px; margin-bottom: 20px; }
+    h1 { margin: 0; font-size: 24px; color: #60a5fa; }
+    .subtitle { margin: 4px 0 0; font-size: 13px; color: #94a3b8; }
+    .badge { background: #064e3b; color: #34d399; border: 1px solid #065f46; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+    .tab-btn { background: #1e293b; color: #cbd5e1; border: 1px solid #334155; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; }
+    .tab-btn.active { background: #2563eb; color: #fff; border-color: #3b82f6; }
+    .card { background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+    .hidden { display: none; }
+    textarea, input[type="text"], select { width: 100%; background: #020617; color: #f8fafc; border: 1px solid #334155; border-radius: 8px; padding: 10px 12px; font-size: 14px; }
+    .sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 16px 0; font-size: 12px; color: #94a3b8; }
+    .sliders input { width: 100%; accent-color: #3b82f6; }
+    .btn-primary { background: #2563eb; color: #fff; border: none; padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-green { background: #059669; color: #fff; border: none; padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .explain { background: #172554; border: 1px solid #1e40af; color: #bfdbfe; padding: 14px; border-radius: 10px; font-size: 14px; margin-bottom: 14px; line-height: 1.5; }
+    .rank-card { background: #0f172a; border: 1px solid #1e293b; border-radius: 10px; padding: 16px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .rank-badge { background: #1e293b; color: #60a5fa; padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; margin-right: 8px; }
+    .score { font-size: 26px; font-weight: 800; color: #34d399; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid #1e293b; }
+    th { color: #94a3b8; background: #020617; }
+    .row-flex { display: flex; gap: 10px; align-items: center; }
+    .src-box { background: #020617; border: 1px solid #1e293b; padding: 8px 12px; border-radius: 6px; font-size: 12px; color: #94a3b8; margin-top: 8px; }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
-  <div class="max-w-6xl mx-auto p-6">
-    <header class="flex justify-between items-center border-b border-slate-800 pb-4 mb-6">
+<body>
+  <div class="container">
+    <header>
       <div>
-        <h1 class="text-2xl font-bold text-blue-400">☁️ CloudSLA Recommender</h1>
-        <p class="text-xs text-slate-400">NLP + RAG + TOPSIS Multi-Criteria Cloud Provider Selection</p>
+        <h1>&#9729; CloudSLA Recommender</h1>
+        <p class="subtitle">NLP + RAG + TOPSIS Multi-Criteria Cloud Provider Selection</p>
       </div>
-      <span class="px-3 py-1 bg-emerald-950 text-emerald-400 border border-emerald-800 rounded-full text-xs">● API Online</span>
+      <span class="badge">&#9679; API Online</span>
     </header>
 
-    <div class="flex gap-2 mb-6">
-      <button onclick="showTab('rec')" class="tab-btn px-4 py-2 bg-blue-600 rounded-lg text-sm font-medium">1. Recommend</button>
-      <button onclick="showTab('cmp')" class="tab-btn px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-sm font-medium">2. Compare SLAs</button>
-      <button onclick="showTab('chat')" class="tab-btn px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-sm font-medium">3. RAG SLA Chat</button>
-      <button onclick="showTab('up')" class="tab-btn px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-sm font-medium">4. Ingest SLA PDF</button>
+    <div class="tabs">
+      <button id="btn-rec" onclick="showTab('rec')" class="tab-btn active">1. Recommend</button>
+      <button id="btn-cmp" onclick="showTab('cmp')" class="tab-btn">2. Compare SLAs</button>
+      <button id="btn-chat" onclick="showTab('chat')" class="tab-btn">3. RAG SLA Chat</button>
+      <button id="btn-up" onclick="showTab('up')" class="tab-btn">4. Ingest SLA PDF</button>
     </div>
 
-    <!-- TAB 1: RECOMMEND -->
-    <div id="tab-rec" class="tab-pane space-y-4">
-      <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
-        <label class="block text-sm font-medium mb-2">Describe Your Workload Requirements</label>
-        <textarea id="queryInput" rows="2" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-3 text-sm" placeholder="e.g., Need 99.99% uptime, fast recovery under 2 hours, HIPAA and GDPR compliance for healthcare app..."></textarea>
-        <div class="grid grid-cols-3 md:grid-cols-6 gap-3 my-4 text-xs">
-          <div>Uptime Wt: <input id="w_uptime" type="range" min="0.1" max="3" step="0.1" value="1.5" class="w-full"></div>
-          <div>RTO Wt: <input id="w_rto" type="range" min="0.1" max="3" step="0.1" value="1.2" class="w-full"></div>
-          <div>RPO Wt: <input id="w_rpo" type="range" min="0.1" max="3" step="0.1" value="1.0" class="w-full"></div>
-          <div>Support Wt: <input id="w_support" type="range" min="0.1" max="3" step="0.1" value="1.0" class="w-full"></div>
-          <div>Penalty Wt: <input id="w_penalty" type="range" min="0.1" max="3" step="0.1" value="1.0" class="w-full"></div>
-          <div>Regions Wt: <input id="w_regions" type="range" min="0.1" max="3" step="0.1" value="1.0" class="w-full"></div>
+    <div id="tab-rec" class="tab-pane">
+      <div class="card">
+        <label style="display:block;font-weight:600;margin-bottom:8px;">Describe Your Workload Requirements</label>
+        <textarea id="queryInput" rows="2" placeholder="e.g., Need 99.99% uptime, fast recovery under 2 hours, HIPAA and GDPR compliance for healthcare app..."></textarea>
+        <div class="sliders">
+          <div>Uptime Wt: <input id="w_uptime" type="range" min="0.1" max="3" step="0.1" value="1.5"></div>
+          <div>RTO Wt: <input id="w_rto" type="range" min="0.1" max="3" step="0.1" value="1.2"></div>
+          <div>RPO Wt: <input id="w_rpo" type="range" min="0.1" max="3" step="0.1" value="1.0"></div>
+          <div>Support Wt: <input id="w_support" type="range" min="0.1" max="3" step="0.1" value="1.0"></div>
+          <div>Penalty Wt: <input id="w_penalty" type="range" min="0.1" max="3" step="0.1" value="1.0"></div>
+          <div>Regions Wt: <input id="w_regions" type="range" min="0.1" max="3" step="0.1" value="1.0"></div>
         </div>
-        <button onclick="runRecommend()" class="px-5 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm font-semibold">Generate Ranked Recommendations</button>
+        <button onclick="runRecommend()" class="btn-primary">Generate Ranked Recommendations</button>
       </div>
-      <div id="recOutput" class="space-y-3"></div>
+      <div id="recOutput"></div>
     </div>
 
-    <!-- TAB 2: COMPARE -->
-    <div id="tab-cmp" class="tab-pane hidden bg-slate-900 p-5 rounded-xl border border-slate-800 overflow-x-auto">
-      <h2 class="text-lg font-semibold mb-4">Side-by-Side SLA Metrics Comparison</h2>
-      <table class="w-full text-sm text-left border-collapse" id="compareTable"></table>
+    <div id="tab-cmp" class="tab-pane hidden card">
+      <h2 style="margin-top:0;font-size:18px;">Side-by-Side SLA Metrics Comparison</h2>
+      <table id="compareTable"></table>
     </div>
 
-    <!-- TAB 3: RAG CHAT -->
-    <div id="tab-chat" class="tab-pane hidden bg-slate-900 p-5 rounded-xl border border-slate-800 space-y-4">
-      <div class="flex gap-3">
-        <select id="chatProvider" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+    <div id="tab-chat" class="tab-pane hidden card">
+      <div class="row-flex" style="margin-bottom:14px;">
+        <select id="chatProvider" style="width:170px;">
           <option value="ALL">All Providers</option>
           <option value="AWS">AWS</option><option value="Azure">Azure</option>
           <option value="GCP">GCP</option><option value="Oracle">Oracle</option><option value="IBM">IBM</option>
         </select>
-        <input id="chatInput" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" placeholder="Ask about uptime, RTO, or penalty credits...">
-        <button onclick="runChat()" class="px-4 py-2 bg-blue-600 rounded-lg text-sm font-semibold">Ask SLA</button>
+        <input type="text" id="chatInput" placeholder="Ask about uptime, RTO, or penalty credits...">
+        <button onclick="runChat()" class="btn-primary" style="white-space:nowrap;">Ask SLA</button>
       </div>
-      <div id="chatOutput" class="space-y-3 text-sm"></div>
+      <div id="chatOutput"></div>
     </div>
 
-    <!-- TAB 4: UPLOAD PDF -->
-    <div id="tab-up" class="tab-pane hidden bg-slate-900 p-5 rounded-xl border border-slate-800 space-y-4">
-      <h2 class="text-lg font-semibold">Ingest Provider SLA PDF into ChromaDB</h2>
-      <div class="flex gap-3 items-center">
-        <select id="upProvider" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+    <div id="tab-up" class="tab-pane hidden card">
+      <h2 style="margin-top:0;font-size:18px;">Ingest Provider SLA PDF into ChromaDB</h2>
+      <div class="row-flex">
+        <select id="upProvider" style="width:170px;">
           <option value="AWS">AWS</option><option value="Azure">Azure</option>
           <option value="GCP">GCP</option><option value="Oracle">Oracle</option><option value="IBM">IBM</option>
         </select>
-        <input type="file" id="pdfFile" accept=".pdf" class="text-sm">
-        <button onclick="uploadPdf()" class="px-4 py-2 bg-emerald-600 rounded-lg text-sm font-semibold">Upload & Embed</button>
+        <input type="file" id="pdfFile" accept=".pdf">
+        <button onclick="uploadPdf()" class="btn-green" style="white-space:nowrap;">Upload &amp; Embed</button>
       </div>
-      <div id="upStatus" class="text-sm text-emerald-400"></div>
+      <p id="upStatus" style="color:#34d399;font-size:14px;margin-top:12px;"></p>
     </div>
   </div>
 
 <script>
 function showTab(id) {
   document.querySelectorAll('.tab-pane').forEach(el => el.classList.add('hidden'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
   document.getElementById('tab-' + id).classList.remove('hidden');
+  document.getElementById('btn-' + id).classList.add('active');
   if (id === 'cmp') loadCompare();
 }
 
@@ -253,19 +279,19 @@ async function runRecommend() {
     rpo: +document.getElementById('w_rpo').value, support: +document.getElementById('w_support').value,
     penalty: +document.getElementById('w_penalty').value, regions: +document.getElementById('w_regions').value
   };
-  document.getElementById('recOutput').innerHTML = '<p class="text-slate-400 text-sm">Running 6-stage NLP + TOPSIS pipeline...</p>';
+  document.getElementById('recOutput').innerHTML = '<p style="color:#94a3b8;">Running 6-stage NLP + TOPSIS pipeline...</p>';
   const res = await fetch('/api/query', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({query, weights})});
   const data = await res.json();
-  let html = `<div class="p-4 bg-blue-950/50 border border-blue-800 rounded-xl text-sm text-blue-200"><strong>AI Explanation:</strong> ${data.explanation}</div>`;
+  let html = `<div class="explain"><strong>AI Explanation:</strong> ${data.explanation}</div>`;
   data.rankings.forEach((r, idx) => {
-    html += `<div class="p-4 bg-slate-900 border border-slate-800 rounded-xl flex justify-between items-center">
+    html += `<div class="rank-card">
       <div>
-        <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-blue-400 mr-2">#${idx+1}</span>
-        <strong class="text-lg">${r.provider}</strong>
-        <p class="text-xs text-slate-400 mt-1">Uptime: ${r.metrics.uptime}% | RTO: ${r.metrics.rto}h | RPO: ${r.metrics.rpo}h | Penalty Credit: ${r.metrics.penalty}% | Regions: ${r.metrics.regions}</p>
-        <p class="text-xs text-slate-500 mt-1">TOPSIS: ${r.topsis_score}% • Semantic Match: ${r.semantic_score}%</p>
+        <span class="rank-badge">#${idx+1}</span>
+        <strong style="font-size:18px;">${r.provider}</strong>
+        <div style="font-size:13px;color:#94a3b8;margin-top:6px;">Uptime: ${r.metrics.uptime}% &bull; RTO: ${r.metrics.rto}h &bull; RPO: ${r.metrics.rpo}h &bull; Penalty Credit: ${r.metrics.penalty}% &bull; Regions: ${r.metrics.regions}</div>
+        <div style="font-size:12px;color:#64748b;margin-top:4px;">TOPSIS Score: ${r.topsis_score}% | Semantic Match: ${r.semantic_score}% | Compliance: ${r.metrics.compliance.join(', ')}</div>
       </div>
-      <div class="text-2xl font-bold text-emerald-400">${r.final_score}<span class="text-xs text-slate-500">/100</span></div>
+      <div class="score">${r.final_score}<span style="font-size:12px;color:#64748b;">/100</span></div>
     </div>`;
   });
   document.getElementById('recOutput').innerHTML = html;
@@ -280,11 +306,11 @@ async function loadCompare() {
     ['RPO (Hours)', 'rpo', 'h'], ['Support Response (Min)', 'support', 'm'],
     ['Max Penalty Credit (%)', 'penalty', '%'], ['Global Regions', 'regions', '']
   ];
-  let html = `<thead><tr class="border-b border-slate-800 text-slate-400"><th class="py-2">Metric</th>${names.map(n=>`<th class="py-2">${n}</th>`).join('')}</tr></thead><tbody>`;
+  let html = `<thead><tr><th>Metric</th>${names.map(n=>`<th>${n}</th>`).join('')}</tr></thead><tbody>`;
   rows.forEach(([label, key, unit]) => {
-    html += `<tr class="border-b border-slate-800/50"><td class="py-3 font-medium">${label}</td>${names.map(n=>`<td class="py-3">${p[n][key]}${unit}</td>`).join('')}</tr>`;
+    html += `<tr><td><strong>${label}</strong></td>${names.map(n=>`<td>${p[n][key]}${unit}</td>`).join('')}</tr>`;
   });
-  html += '</tbody>';
+  html += `<tr><td><strong>Compliance</strong></td>${names.map(n=>`<td style="font-size:12px;">${p[n].compliance.join(', ')}</td>`).join('')}</tr></tbody>`;
   document.getElementById('compareTable').innerHTML = html;
 }
 
@@ -294,8 +320,8 @@ async function runChat() {
   if (!question) return;
   const res = await fetch('/api/ask', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({question, provider})});
   const data = await res.json();
-  const srcHtml = data.sources.map(s => `<div class="text-xs text-slate-400 bg-slate-950 p-2 rounded mt-1">📄 <strong>${s.provider} (Page ${s.page}):</strong> ${s.excerpt}</div>`).join('');
-  document.getElementById('chatOutput').innerHTML = `<div class="p-4 bg-slate-950 border border-slate-800 rounded-xl"><p class="whitespace-pre-line">${data.answer}</p><div class="mt-3">${srcHtml}</div></div>` + document.getElementById('chatOutput').innerHTML;
+  const srcHtml = data.sources.map(s => `<div class="src-box"><strong>${s.provider} (Page ${s.page}):</strong> ${s.excerpt}</div>`).join('');
+  document.getElementById('chatOutput').innerHTML = `<div class="card" style="background:#020617;"><p style="margin-top:0;white-space:pre-line;">${data.answer}</p>${srcHtml}</div>` + document.getElementById('chatOutput').innerHTML;
 }
 
 async function uploadPdf() {
@@ -307,7 +333,7 @@ async function uploadPdf() {
   document.getElementById('upStatus').innerText = 'Chunking & embedding PDF into ChromaDB...';
   const res = await fetch('/api/upload', {method:'POST', body: fd});
   const data = await res.json();
-  document.getElementById('upStatus').innerText = `✅ Ingested ${data.chunks_created} chunks for ${data.provider}!`;
+  document.getElementById('upStatus').innerText = `Ingested ${data.chunks_created} chunks for ${data.provider}!`;
 }
 </script>
 </body>
